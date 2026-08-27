@@ -413,11 +413,6 @@ def main() -> None:
             advisory_location = location_inputs()
             inputs = fertilizer_form()
         elif prediction_type == "Yield":
-            st.warning(
-                "Model limitation: the current yield model uses reported production and "
-                "production-per-area features. Treat it as a retrospective estimate, not "
-                "a pre-season forecast, until the model is retrained without target leakage."
-            )
             inputs = yield_form()
         if inputs is not None:
             if prediction_type in {"Crop", "Fertilizer"} and not advisory_location.get("advisory_state"):

@@ -4,6 +4,7 @@
 __pycache__/
 *.pyc
 .DS_Store
+tmp/
 data/downloads/
 
 # Deployment assets: keep the prepared corpus and persistent FAISS index in Git.

@@ -4,8 +4,8 @@ from llm.composer import compose_answer, format_prediction_answer
 from memory.session_manager import add_message, get_memory, store_prediction
 from orchestrator.planner import decide_rag
 from prediction.real_model import RealCropModel
-from prediction.real_predictors import RealYieldModel
 from prediction.fertilizer_subprocess import predict_fertilizer
+from prediction.yield_subprocess import predict_yield
 from rag.retriever import retrieve_with_diagnostics
 from rag.imd_advisory import identify_state, retrieve_live_advisory, wants_live_advisory
 
@@ -49,7 +49,7 @@ def generate_prediction(prediction_type: str, inputs: dict) -> dict:
                 "explanation": output["explanation"],
             }
         elif prediction_type == "yield":
-            output = RealYieldModel().predict(inputs)
+            output = predict_yield(inputs)
             prediction = {
                 "type": "yield",
                 "prediction": output.get("prediction"),
