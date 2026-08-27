@@ -57,10 +57,22 @@ def fetch_current_state_advisory(state: str) -> list[dict]:
         raise RuntimeError(f"IMD returned no current PDF bulletin for {state}")
 
     documents = []
+    unreadable = []
     splitter = RecursiveCharacterTextSplitter(chunk_size=1200, chunk_overlap=120)
     for pdf_url in pdf_urls[:2]:
-        reader = PdfReader(io.BytesIO(_fetch(pdf_url)))
-        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        payload = _fetch(pdf_url)
+        if len(payload) < 8 or not payload.startswith(b"%PDF"):
+            unreadable.append(pdf_url)
+            continue
+        try:
+            reader = PdfReader(io.BytesIO(payload))
+            text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        except Exception:
+            unreadable.append(pdf_url)
+            continue
+        if not text.strip():
+            unreadable.append(pdf_url)
+            continue
         for content in splitter.split_text(text):
             if len(content.strip()) >= 80:
                 documents.append({
@@ -75,6 +87,11 @@ def fetch_current_state_advisory(state: str) -> list[dict]:
                     "topics": ["current weather", "agromet advisory"],
                     "live": True,
                 })
+    if not documents:
+        raise RuntimeError(
+            "IMD returned no readable current PDF bulletin"
+            + (f" ({len(unreadable)} unreadable link(s))" if unreadable else "")
+        )
     return documents
 
 

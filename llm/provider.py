@@ -23,7 +23,7 @@ def _call_groq(prompt_text: str, timeout: int = 60) -> str:
     payload = {
         "model": settings.groq_model,
         "messages": [{"role": "user", "content": prompt_text}],
-        "temperature": 0.2,
+        "temperature": 0.0,
     }
     request = Request(
         f"{settings.groq_base_url.rstrip('/')}/chat/completions",

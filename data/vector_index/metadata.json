@@ -1,6 +1,0 @@
-{
-  "fingerprint": "91a68953b03fc5588a4010bd38b11663d4af6954c65f163d12b47db99a1227e2",
-  "chunk_count": 3328,
-  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
-  "dimension": 384
-}

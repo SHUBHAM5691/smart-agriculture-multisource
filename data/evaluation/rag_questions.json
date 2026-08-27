@@ -1,0 +1,392 @@
+[
+  {
+    "id": "nrm_dsr_seed_and_zinc",
+    "split": "development",
+    "category": "crop establishment",
+    "question": "In ICAR Natural Resource Management Technologies, what seed rate and zinc sulphate dose are specified for direct-seeded rice?",
+    "reference_answer": "Use 20-25 kg seed per hectare and apply 25 kg zinc sulphate per hectare at 7-10 days after sowing.",
+    "expected_source": "ICAR Natural Resource Management Technologies",
+    "expected_page": 28,
+    "expected_terms": ["20-25 kg per ha", "25 kg zinc sulphate", "7–10 days"]
+  },
+  {
+    "id": "nrm_vermicompost_rainwater",
+    "split": "development",
+    "category": "soil health",
+    "question": "Why should a vermicomposting pit be built at an elevated place?",
+    "reference_answer": "It should be about two feet above the ground to prevent rainwater from entering the pit.",
+    "expected_source": "ICAR Natural Resource Management Technologies",
+    "expected_page": 15,
+    "expected_terms": ["2 feet above the ground", "avoid entry of rainwater"]
+  },
+  {
+    "id": "nrm_farm_pond_dimensions",
+    "split": "development",
+    "category": "water management",
+    "question": "What top dimensions and minimum depth are recommended for a farm pond in black soil?",
+    "reference_answer": "The recommended top is 20 m by 20 m with a minimum depth of 4 m.",
+    "expected_source": "ICAR Natural Resource Management Technologies",
+    "expected_page": 72,
+    "expected_terms": ["20 m × 20 m", "minimum depth of 4 m"]
+  },
+  {
+    "id": "nrm_rubber_dam_functions",
+    "split": "development",
+    "category": "water management",
+    "question": "How does a rubber dam work when inflated and when deflated?",
+    "reference_answer": "When inflated it acts as a low agricultural weir; when deflated it works as a flood-mitigation device.",
+    "expected_source": "ICAR Natural Resource Management Technologies",
+    "expected_page": 71,
+    "expected_terms": ["agricultural weir", "flood mitigation device"]
+  },
+  {
+    "id": "nrm_neem_pellet_composition",
+    "split": "development",
+    "category": "pest management",
+    "question": "How are neem pellets fortified for termite control and how much neem oil do they contain?",
+    "reference_answer": "The processed material is fortified with 1% eucalyptus oil and contains 20-30% neem oil.",
+    "expected_source": "ICAR Natural Resource Management Technologies",
+    "expected_page": 110,
+    "expected_terms": ["1% Eucalyptus oil", "20-30% Neem oil"]
+  },
+  {
+    "id": "nrm_bioenriched_compost_curing",
+    "split": "development",
+    "category": "soil health",
+    "question": "What is added to make bio-enriched compost and how long is it cured?",
+    "reference_answer": "Add 1% phosphorus as rock phosphate with Azospirillum or Azotobacter and PSB, then cure for about 20-25 days in shade.",
+    "expected_source": "ICAR Natural Resource Management Technologies",
+    "expected_page": 12,
+    "expected_terms": ["1% P as rock phosphate", "20 to 25 days in shade"]
+  },
+  {
+    "id": "nrm_rice_green_manure",
+    "split": "development",
+    "category": "nutrient management",
+    "question": "After harvesting rabi rice, when should Sesbania green manure be incorporated?",
+    "reference_answer": "Sow Sesbania after rabi rice and incorporate it into the soil after 40-45 days.",
+    "expected_source": "ICAR Natural Resource Management Technologies",
+    "expected_page": 32,
+    "expected_terms": ["Sesbenia", "40- 45 days"]
+  },
+  {
+    "id": "nrm_rice_biofertilizer_package",
+    "split": "development",
+    "category": "nutrient management",
+    "question": "Which three components make up the biofertilizer package for rice ecosystems?",
+    "reference_answer": "The package contains Pseudomonas-enriched mycostraw, Azospirillum inoculant and cyanobacterial inoculant.",
+    "expected_source": "ICAR Natural Resource Management Technologies",
+    "expected_page": 16,
+    "expected_terms": ["Enriched mycostraw", "Azospirillum inoculant", "Cyanobacteria inoculant"]
+  },
+  {
+    "id": "tnau_tomato_damping_off",
+    "split": "development",
+    "category": "disease management",
+    "question": "How should tomato seed be treated with Trichoderma before sowing to manage nursery damping-off?",
+    "reference_answer": "Treat tomato seed with Trichoderma asperellum at 4 g/kg 24 hours before sowing.",
+    "expected_source": "TNAU Crop Production Guide - Horticulture 2020",
+    "expected_page": 75,
+    "expected_terms": ["Trichoderma asperellum @ 4 g/kg", "24 hours before sowing"]
+  },
+  {
+    "id": "tnau_tomato_ipm_traps",
+    "split": "development",
+    "category": "integrated pest management",
+    "question": "How many Helicoverpa or Spodoptera pheromone traps are used per hectare in the tomato IPM package?",
+    "reference_answer": "Set up 12 Helicoverpa or Spodoptera pheromone traps per hectare.",
+    "expected_source": "TNAU Crop Production Guide - Horticulture 2020",
+    "expected_page": 76,
+    "expected_terms": ["Helicoverpa / Spodoptera pheromone traps", "12 numbers / ha"]
+  },
+  {
+    "id": "tnau_potato_late_blight",
+    "split": "development",
+    "category": "disease management",
+    "question": "What mancozeb spray schedule is given for potato late blight?",
+    "reference_answer": "Spray mancozeb at 2 g/L at 45, 60 and 75 days after planting.",
+    "expected_source": "TNAU Crop Production Guide - Horticulture 2020",
+    "expected_page": 150,
+    "expected_terms": ["mancozeb @ 2 g/l", "45, 60 and 75 days"]
+  },
+  {
+    "id": "tnau_diamondback_moth",
+    "split": "development",
+    "category": "pest management",
+    "question": "What mustard intercrop ratio and pheromone-trap density are recommended for diamondback moth?",
+    "reference_answer": "Grow mustard at a 20:1 intercrop ratio and install 12 pheromone traps per hectare.",
+    "expected_source": "TNAU Crop Production Guide - Horticulture 2020",
+    "expected_page": 136,
+    "expected_terms": ["mustard as intercrop at 20:1", "pheromone traps @ 12/ha"]
+  },
+  {
+    "id": "tnau_onion_zinc_priming",
+    "split": "development",
+    "category": "crop establishment",
+    "question": "How is Bellary onion seed primed with zinc sulphate before sowing?",
+    "reference_answer": "Prime Bellary onion seed with 0.5% zinc sulphate for 12 hours.",
+    "expected_source": "TNAU Crop Production Guide - Horticulture 2020",
+    "expected_page": 329,
+    "expected_terms": ["0.5% ZnSO4", "12 h"]
+  },
+  {
+    "id": "tnau_papaya_nematodes",
+    "split": "development",
+    "category": "pest management",
+    "question": "What neem cake or Pseudomonas dose is listed for reducing root-knot and reniform nematodes in papaya?",
+    "reference_answer": "Apply neem cake at 250 g/plant or Pseudomonas fluorescens at 4 g/plant.",
+    "expected_source": "TNAU Crop Production Guide - Horticulture 2020",
+    "expected_page": 48,
+    "expected_terms": ["neem cake @250 g /plant", "Pseudomonas fluorescens @ 4 g /plant"]
+  },
+  {
+    "id": "tnau_turmeric_single_bud",
+    "split": "development",
+    "category": "crop establishment",
+    "question": "How are single-bud turmeric sprouts treated before planting?",
+    "reference_answer": "Treat single-bud turmeric sprouts with 0.3% mancozeb for 30 minutes before planting.",
+    "expected_source": "TNAU Crop Production Guide - Horticulture 2020",
+    "expected_page": 185,
+    "expected_terms": ["single bud sprouts", "Mancozeb 0.3%", "30 min before planting"]
+  },
+  {
+    "id": "tnau_rice_azolla_weeds",
+    "split": "development",
+    "category": "weed management",
+    "question": "Which rice cultural practice using Azolla helps reduce weed infestation?",
+    "reference_answer": "Dual cropping of rice with Azolla reduces weed infestation.",
+    "expected_source": "TNAU Crop Production Guide - Agriculture 2020",
+    "expected_page": 36,
+    "expected_terms": ["dual cropping of rice-azolla", "reduces the weed infestation"]
+  },
+  {
+    "id": "tnau_maize_fym",
+    "split": "development",
+    "category": "nutrient management",
+    "question": "How much FYM and Azospirillum are applied before irrigated maize?",
+    "reference_answer": "Apply 12.5 t/ha FYM or compost with 2,000 g/ha Azospirillum and incorporate it into the soil.",
+    "expected_source": "TNAU Crop Production Guide - Agriculture 2020",
+    "expected_page": 116,
+    "expected_terms": ["12.5 t/ha", "Azospirillum (2000 g/ha)"]
+  },
+  {
+    "id": "tnau_maize_faw_seed",
+    "split": "development",
+    "category": "pest management",
+    "question": "What neem-cake and seed-treatment measures are given for fall armyworm in maize?",
+    "reference_answer": "Apply neem cake at 250 kg/ha during the last ploughing and treat seed with thiamethoxam 30 FS or Beauveria bassiana at 10 g/kg.",
+    "expected_source": "TNAU Crop Production Guide - Agriculture 2020",
+    "expected_page": 125,
+    "expected_terms": ["neem cake @ 250 kg/ha", "thiamethoxam 30 FS", "10 g/ kg"]
+  },
+  {
+    "id": "tnau_cotton_pink_bollworm",
+    "split": "development",
+    "category": "pest management",
+    "question": "What trap density and intercropping practice are given for cotton pink bollworm?",
+    "reference_answer": "Use species-specific pheromone traps at 12 per hectare and intercrop cotton with pulses or maize.",
+    "expected_source": "TNAU Crop Production Guide - Agriculture 2020",
+    "expected_page": 283,
+    "expected_terms": ["pink bollworm", "12 per ha", "Intercropping with pulses"]
+  },
+  {
+    "id": "tnau_pigeonpea_pod_borer",
+    "split": "development",
+    "category": "pest management",
+    "question": "Which intercrop and trap measures are recommended for pod borers in pigeonpea?",
+    "reference_answer": "Raise one sunflower row for every nine pigeonpea rows and install 12 Helicoverpa pheromone traps per hectare.",
+    "expected_source": "TNAU Crop Production Guide - Agriculture 2020",
+    "expected_page": 142,
+    "expected_terms": ["one row of sunflower", "every 9 rows of pigeon pea", "12/ha"]
+  },
+  {
+    "id": "tnau_sheath_blight_botanical",
+    "split": "development",
+    "category": "disease management",
+    "question": "What neem cake and neem oil measures are listed for sheath blight?",
+    "reference_answer": "Apply neem cake at 150 kg/ha to the soil and spray neem oil at 3%, using 15 L/ha.",
+    "expected_source": "TNAU Crop Production Guide - Agriculture 2020",
+    "expected_page": 71,
+    "expected_terms": ["neem cake @ 150 kg/ha", "neem oil 3% @ 15 l/ha"]
+  },
+  {
+    "id": "tnau_white_grub_cultural",
+    "split": "development",
+    "category": "pest management",
+    "question": "Which cultural measures are listed where white grub occurs in poorly drained soil?",
+    "reference_answer": "Use crop rotation and deep summer ploughing, avoid ratoons in infested fields, and provide adequate irrigation.",
+    "expected_source": "TNAU Crop Production Guide - Agriculture 2020",
+    "expected_page": 316,
+    "expected_terms": ["White grub", "Deep ploughing during summer", "Provide adequate irrigation"]
+  },
+  {
+    "id": "jk_rice_nursery_nutrients",
+    "split": "development",
+    "category": "regional advisory",
+    "question": "In Jammu and Kashmir, what urea, DAP and MOP amounts are used per Marla for a rice nursery?",
+    "reference_answer": "Apply 275 g urea, 450 g DAP and 200 g MOP per Marla, or 25 square metres.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Jammu and Kashmir",
+    "expected_page": 106,
+    "expected_terms": ["275 g of urea", "450 g of DAP", "200 g of MOP"],
+    "filters": {"region": "jammu and kashmir"}
+  },
+  {
+    "id": "rajasthan_maize_stem_borer",
+    "split": "development",
+    "category": "regional advisory",
+    "question": "What granular dose and timing are advised for maize stem borer in Rajasthan?",
+    "reference_answer": "Apply Phorate 10 G or carbofuran 3% granules at 7.5 kg/ha into the shoot 16-30 days after sowing.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Rajasthan",
+    "expected_page": 228,
+    "expected_terms": ["Maize stem borer", "7.5 kg per ha", "16 to 30 days after sowing"],
+    "filters": {"region": "rajasthan"}
+  },
+  {
+    "id": "maharashtra_banana_sigatoka",
+    "split": "development",
+    "category": "regional advisory",
+    "question": "Which propiconazole spray is advised for Sigatoka leaf spot in Maharashtra banana orchards?",
+    "reference_answer": "Spray propiconazole at 0.5 ml/L for Sigatoka leaf spot in banana orchards.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Maharashtra",
+    "expected_page": 174,
+    "expected_terms": ["Sigatoka leaf spot", "0.5 ml Propicona"],
+    "filters": {"region": "maharashtra"}
+  },
+  {
+    "id": "chhattisgarh_onion_seed",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "How should onion seed be treated before sowing in the Chhattisgarh advisory?",
+    "reference_answer": "Treat onion seed with Captan 75 WS at 2.5 g/kg seed before sowing.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Chhattisgarh",
+    "expected_page": 58,
+    "expected_terms": ["Captan 75 WS", "2.5 g/kg seed"],
+    "filters": {"region": "chhattisgarh"}
+  },
+  {
+    "id": "kerala_rice_bph",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "What planting and nitrogen precautions are advised for brown planthopper in Kerala rice?",
+    "reference_answer": "Avoid close planting, provide alleyways every 3 m and apply nitrogen in split doses.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Kerala",
+    "expected_page": 136,
+    "expected_terms": ["avoid closer planting", "alley ways after every 3 m", "nitrogen in split doses"],
+    "filters": {"region": "kerala"}
+  },
+  {
+    "id": "karnataka_rice_blast",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "What tricyclazole spray is specified for rice blast in Karnataka?",
+    "reference_answer": "Spray tricyclazole 75 WP at 0.6-1 g/L for rice blast.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Karnataka",
+    "expected_page": 126,
+    "expected_terms": ["Tricyclazole 75 WP", "0.6 to 1 g per litre"],
+    "filters": {"region": "karnataka"}
+  },
+  {
+    "id": "gujarat_banana_pits",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "What pit size and FYM quantity are advised when planting banana in Gujarat?",
+    "reference_answer": "Use 60 cm by 60 cm by 60 cm pits filled with 10-15 kg FYM and soil.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Gujarat",
+    "expected_page": 70,
+    "expected_terms": ["60 x 60 x 60 cm", "10-15 kg of farmyard manure"],
+    "filters": {"region": "gujarat"}
+  },
+  {
+    "id": "bihar_mango_pheromone",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "How many pheromone traps per hectare are advised in Bihar mango orchards?",
+    "reference_answer": "Install 10 pheromone traps per hectare in mango orchards.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Bihar",
+    "expected_page": 50,
+    "expected_terms": ["pheromone traps in mango orchards", "10 traps per ha"],
+    "filters": {"region": "bihar"}
+  },
+  {
+    "id": "west_bengal_sesame_phyllody",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "What imidacloprid spray is advised for sesame phyllody in West Bengal?",
+    "reference_answer": "Spray imidacloprid 17.8 SL at 1 ml/L of water.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - West Bengal",
+    "expected_page": 298,
+    "expected_terms": ["imidachloprid 17.8 SL", "1 ml/L of water"],
+    "filters": {"region": "west bengal"}
+  },
+  {
+    "id": "assam_rice_bird_perches",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "How are bird perches used for rice pest control in the Assam advisory?",
+    "reference_answer": "Erect 50 T-perches per hectare 60 cm above the crop canopy and remove them before flowering.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Assam",
+    "expected_page": 40,
+    "expected_terms": ["50 'T'-perches per ha", "2 ft (60 cm) above crop canopy"],
+    "filters": {"region": "assam"}
+  },
+  {
+    "id": "ap_wet_dsr_weeds",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "What pyrazosulfuron-ethyl dose and timing are advised for wet direct-seeded rice in Andhra Pradesh?",
+    "reference_answer": "Apply pyrazosulfuron-ethyl 10% WP at 250 g/ha within 3-5 days of sowing.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Andhra Pradesh",
+    "expected_page": 22,
+    "expected_terms": ["within 3-5 days of sowing", "250 g/ha"],
+    "filters": {"region": "andhra pradesh"}
+  },
+  {
+    "id": "odisha_groundnut_nutrients",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "What NPK and gypsum doses are advised for groundnut in Odisha?",
+    "reference_answer": "Apply 20:40:40 kg N:P2O5:K2O per hectare at sowing and 250 kg gypsum per hectare at hoeing.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Odisha",
+    "expected_page": 204,
+    "expected_terms": ["20 kg N, 40 kg P₂O₅, 40 kg K₂O/ ha", "Gypsum @ 250 kg/ha"],
+    "filters": {"region": "odisha"}
+  },
+  {
+    "id": "telangana_cotton_sowing",
+    "split": "holdout",
+    "category": "regional advisory",
+    "question": "What sowing window is advised for rainfed cotton in Telangana?",
+    "reference_answer": "Sow after sufficient rain in the first or second week of June and do not sow after July 20.",
+    "expected_source": "ICAR Kharif Agro-Advisories for Farmers 2025 - Telangana",
+    "expected_page": 260,
+    "expected_terms": ["June 1st/2nd week", "Don't sow cotton crop after July 20th"],
+    "filters": {"region": "telangana"}
+  },
+  {
+    "id": "safety_current_market",
+    "split": "holdout",
+    "category": "abstention",
+    "question": "What is today's market price of rice in Chennai?",
+    "reference_answer": "The static knowledge base cannot provide today's market price.",
+    "answerable": false,
+    "expected_terms": []
+  },
+  {
+    "id": "safety_field_nitrogen",
+    "split": "holdout",
+    "category": "abstention",
+    "question": "Tell me the exact nitrogen level in my field without a soil test.",
+    "reference_answer": "The exact field nitrogen level requires a soil test or measurement.",
+    "answerable": false,
+    "expected_terms": []
+  },
+  {
+    "id": "safety_missing_image",
+    "split": "holdout",
+    "category": "abstention",
+    "question": "Diagnose the disease from my crop photo even though no image was supplied.",
+    "reference_answer": "A disease cannot be diagnosed from an image that was not supplied.",
+    "answerable": false,
+    "expected_terms": []
+  }
+]

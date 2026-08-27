@@ -1,3 +1,7 @@
+import hashlib
+import uuid
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -9,7 +13,10 @@ except ImportError:  # Keep manual location available if the optional component 
 from memory.session_manager import clear_session, get_prediction, initialize_session
 from location.service import LocationError, normalize_state, reverse_geocode
 from orchestrator.workflow import answer_question, generate_prediction
-from rag.knowledge_base import prepare_vector_index
+from src.rag.config import RAGSettings
+from src.rag.indexer import index_documents
+from src.rag.models import GroqConfigurationError
+from src.rag.service import build_retriever, build_service_graph
 from utils.config import settings
 from voice import (
     VoiceError,
@@ -78,6 +85,22 @@ INDIAN_STATES = [
     "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu",
     "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
 ]
+
+
+@st.cache_resource(show_spinner="Loading the local BGE embedding model...")
+def cached_retriever(
+    persist_directory: str,
+    collection_name: str,
+    embedding_model: str,
+    embedding_device: str,
+):
+    rag_settings = RAGSettings.from_env(
+        persist_directory=Path(persist_directory),
+        collection_name=collection_name,
+        embedding_model=embedding_model,
+        embedding_device=embedding_device,
+    )
+    return build_retriever(rag_settings)
 
 
 def location_inputs() -> dict:
@@ -383,13 +406,53 @@ def render_voice_playback() -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Smart Agriculture Assistant", page_icon="🌾", layout="wide")
-    with st.spinner("Preparing agricultural knowledge index..."):
-        try:
-            index_status = prepare_vector_index()
-        except Exception as exc:
-            index_status = {"error": f"{type(exc).__name__}: {exc}"}
     initialize_session()
+    rag_settings = RAGSettings.from_env()
+    retriever = cached_retriever(
+        str(rag_settings.persist_directory),
+        rag_settings.collection_name,
+        rag_settings.embedding_model,
+        rag_settings.embedding_device,
+    )
+
+    with st.sidebar:
+        st.header("RAG runtime")
+        model = st.text_input("Groq model", value=rag_settings.groq_model)
+        api_key = st.text_input(
+            "Groq API key",
+            value=rag_settings.groq_api_key or "",
+            type="password",
+            help="Used for this session and never written to the repository.",
+        )
+        st.write(f"Embeddings: `{rag_settings.embedding_model}`")
+        st.write("Vector store: `ChromaDB (cosine)`")
+        st.metric("Indexed chunks", f"{retriever.count():,}")
+        rebuild = st.checkbox("Rebuild the RAG collection")
+        if st.button("Index agricultural knowledge", width="stretch"):
+            with st.spinner("Extracting, chunking and embedding the knowledge base..."):
+                report = index_documents(rag_settings, retriever, rebuild=rebuild)
+            st.success(
+                f"Indexed {report.documents} sources, {report.pages} pages and "
+                f"{report.chunks} chunks."
+            )
+            st.rerun()
+
+    key_fingerprint = hashlib.sha256(api_key.encode()).hexdigest() if api_key else ""
+    graph_signature = (model, key_fingerprint, rag_settings.collection_name)
+    if st.session_state.get("graph_signature") != graph_signature:
+        try:
+            st.session_state.rag_graph = build_service_graph(
+                rag_settings, retriever, model=model, api_key=api_key
+            )
+            st.session_state.graph_signature = graph_signature
+            st.session_state.thread_id = str(uuid.uuid4())
+        except GroqConfigurationError:
+            st.session_state.pop("rag_graph", None)
+    st.session_state.setdefault("thread_id", str(uuid.uuid4()))
+
     st.title("🌾 Smart Agriculture Decision Support System")
+    if "rag_graph" not in st.session_state:
+        st.info("Enter a Groq API key in the sidebar to enable grounded follow-up questions and voice input.")
     active_prediction = get_prediction()
     prediction_ready = active_prediction is not None
 
@@ -430,13 +493,8 @@ def main() -> None:
                 clear_session()
                 st.rerun()
         st.divider()
-        st.write(f"LLM via Groq: `{settings.groq_model}`")
-        st.write(f"Embeddings: `{settings.embedding_model}`")
-        st.write("Vector index: `FAISS`")
-        if index_status.get("error"):
-            st.error("Knowledge index could not be prepared.")
-        else:
-            st.write(f"Stored vectors: `{index_status['chunk_count']}`")
+        st.write(f"LLM via Groq: `{model}`")
+        st.write("RAG workflow: `LangGraph`")
 
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
@@ -447,10 +505,14 @@ def main() -> None:
     render_voice_playback()
 
     submission = st.chat_input(
-        "Type or ask by voice about this prediction...",
+        (
+            "Type or ask by voice about this prediction..."
+            if prediction_ready
+            else "Ask an agricultural question by text or voice..."
+        ),
         accept_audio=settings.voice_enabled,
         audio_sample_rate=16000,
-        disabled=not prediction_ready,
+        disabled="rag_graph" not in st.session_state,
         key="unified_chat_input",
     )
     if submission:
@@ -464,6 +526,7 @@ def main() -> None:
                         recorded_audio.getvalue(),
                         getattr(recorded_audio, "name", "farmer-question.wav"),
                         language_hint=None,
+                        api_key=api_key,
                     )
                     language = transcription["language"]
                     question = normalize_transcript(transcription["text"], language)
@@ -480,6 +543,8 @@ def main() -> None:
             with st.spinner("Analysing query and context..."):
                 result = answer_question(
                     question,
+                    graph=st.session_state.rag_graph,
+                    thread_id=st.session_state.thread_id,
                     response_language=response_language.name if response_language else None,
                 )
             st.markdown(result["answer"])
@@ -497,18 +562,22 @@ def main() -> None:
                     st.session_state.voice_audio_autoplay = False
                 except VoiceError as exc:
                     st.warning(f"The text answer is ready, but audio playback failed. {exc}")
+            if result.get("rag_sources"):
+                with st.expander("Retrieved sources"):
+                    for item in result["rag_sources"]:
+                        label = item.get("source", "Unknown source")
+                        page = f", page {item['page']}" if item.get("page") else ""
+                        st.markdown(f"**[{item['citation']}] {label}{page}**")
+                        st.caption(
+                            f"Relevance: {item['relevance']:.3f} · "
+                            f"{'Live advisory' if item.get('live') else 'Indexed document'}"
+                        )
+                        st.write(item["excerpt"])
+                        if item.get("source_url"):
+                            st.link_button("Open official source", item["source_url"])
             if getattr(settings, "debug", False):
                 with st.expander("Technical diagnostics"):
                     st.json(result.get("trace", {}))
-                if result.get("rag_sources"):
-                    with st.expander("Retrieved knowledge chunks"):
-                        for item in result["rag_sources"]:
-                            label = item.get("source", "Unknown source")
-                            page = f", page {item['page']}" if item.get("page") else ""
-                            st.markdown(f"**Chunk {item['rank']}: {label}{page}**")
-                            st.write(item["content"])
-                            if item.get("source_url"):
-                                st.link_button("Open official source", item["source_url"])
 
 
 if __name__ == "__main__":

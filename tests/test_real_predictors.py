@@ -1,6 +1,8 @@
 import unittest
 
-from prediction.real_predictors import RealFertilizerModel, RealYieldModel, fertilizer_display_name
+from prediction.fertilizer_subprocess import predict_fertilizer
+from prediction.real_predictors import fertilizer_display_name
+from prediction.yield_subprocess import predict_yield
 
 
 class RealPredictorTests(unittest.TestCase):
@@ -9,8 +11,7 @@ class RealPredictorTests(unittest.TestCase):
         self.assertEqual(fertilizer_display_name("MAP"), "MAP (Monoammonium Phosphate)")
 
     def test_fertilizer_model_returns_prediction(self):
-        model = RealFertilizerModel()
-        result = model.predict(
+        result = predict_fertilizer(
             {
                 "Soil_pH": 6.2,
                 "Soil_Moisture": 35.0,
@@ -36,13 +37,11 @@ class RealPredictorTests(unittest.TestCase):
         self.assertIn("prediction", result)
         self.assertIn("confidence", result)
         self.assertEqual(result["model_version"], "v2-tuned")
-        self.assertEqual(model.model.__class__.__name__, "LGBMClassifier")
         self.assertEqual(result["explanation"]["type"], "shap")
         self.assertGreater(len(result["explanation"]["top_factors"]), 0)
 
     def test_yield_model_returns_prediction(self):
-        model = RealYieldModel()
-        result = model.predict(
+        result = predict_yield(
             {
                 "Crop_Year": 2020,
                 "Area": 1000,
@@ -135,7 +134,6 @@ class RealPredictorTests(unittest.TestCase):
         self.assertIn("prediction", result)
         self.assertIn("unit", result)
         self.assertEqual(result["model_version"], "v2-tuned")
-        self.assertEqual(model.model.__class__.__name__, "XGBRegressor")
         self.assertEqual(result["explanation"]["type"], "shap")
         self.assertGreater(len(result["explanation"]["top_factors"]), 0)
 

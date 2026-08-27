@@ -56,7 +56,7 @@ st.markdown(
     """
 1. Read the predicted crop, fertilizer class or yield estimate.
 2. Open **Why did the model choose this result?** to view the SHAP explanation.
-3. Ask a typed or voice follow-up question after a prediction is active.
+3. Ask a typed or voice follow-up question. You can also ask a standalone document question before running a prediction.
 4. Use **Start New Interaction** before running a different prediction.
 """
 )
@@ -69,6 +69,7 @@ st.markdown(
 - Do not enter guessed measurements for real agricultural decisions.
 - The yield model currently uses production-derived fields and should be treated as retrospective, not as a pre-season forecast.
 - Retrieved guidance may come from national or regional publications. Check the displayed source and confirm regional applicability.
+- If the current IMD bulletin cannot be read, the app will decline the live request instead of treating form inputs or stored documents as current weather.
 - Verify fertilizer and pesticide decisions using a soil test, current product label and local agricultural expert.
 """
 )

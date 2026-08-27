@@ -1,15 +1,21 @@
 # Smart Agriculture Assistant — Groq Edition
 
-The application has two simple flows:
+The application connects prediction and document-grounded follow-up questions:
 
 1. A submitted Crop, Fertilizer, or Yield form runs the selected trained model.
 2. The prediction and its SHAP explanation are displayed and stored in memory.
-3. Follow-up questions are checked through Groq to decide whether RAG is required.
-4. Local sentence embeddings and FAISS return metadata-rich chunks from official agricultural sources only when required.
-5. Current weather-sensitive questions retrieve a state bulletin live from IMD instead of embedding stale advisories.
-6. The Groq-hosted model answers from the question, stored messages, prediction and retrieved chunks.
+3. LangGraph rewrites follow-ups, checks scope, retrieves evidence and composes the answer.
+4. BGE embeddings and persistent ChromaDB search the official multi-source corpus with
+   dense retrieval, a lexical candidate path, reranking and crop, state and season metadata. State is a soft
+   preference so that a weak local match cannot hide stronger national evidence.
+5. Current weather-sensitive questions add a state bulletin from IMD as a labelled live
+   source inside the same graph instead of embedding stale advisories.
+6. Groq GPT-OSS-20B answers from the stored prediction, SHAP context and cited passages.
 7. A turn-based voice layer can transcribe Hindi agricultural speech, let the user correct
    the transcript, retrieve against the English corpus, and speak the answer in Hindi.
+
+A standalone agricultural question can be asked before running a prediction. Prediction and
+SHAP context are included only after a model result is active.
 
 ## Voice advisory
 
@@ -44,8 +50,13 @@ speakers in the evaluation set; do not commit identifiable farmer recordings wit
 ## Multi-source knowledge base
 
 The source manifest is `data/sources.json`. It currently includes ICAR natural-resource
-management, Vikaspedia package-of-practices, and the TNAU Agriculture and Horticulture
-2020 guides. The original `data/agriculture_knowledge.txt` remains only as a safe fallback.
+management, Vikaspedia package-of-practices, TNAU Agriculture and Horticulture 2020 guides,
+and the ICAR 2025 Kharif state advisories. The original `data/agriculture_knowledge.txt`
+remains only as a safe fallback.
+
+Static RAG answers use only passages collected in this repository. The application does not
+perform an open-web search. Current conditions are the one exception: they require a readable,
+official IMD bulletin fetched for that request.
 
 Build or refresh the local knowledge corpus:
 
@@ -59,17 +70,21 @@ To ingest a subset while developing:
 python3 scripts/ingest_sources.py --source tnau_agriculture_2020
 ```
 
-Generated chunks are written to `data/knowledge/chunks.jsonl`; source PDFs are cached in
-`data/downloads/`. Each chunk records the official URL, publication year, page, state,
-inferred crops, and topics. At application startup, document embeddings are generated once
-and the FAISS index is saved under `data/vector_index/`. Later starts load that saved index.
-If the corpus or embedding-model name changes, its fingerprint changes and the application
-automatically rebuilds and replaces the stored index. Each question embeds only its query;
-it does not regenerate document embeddings.
+Collected passages are written to `data/knowledge/chunks.jsonl`; source PDFs are cached in
+`data/downloads/`. Each record keeps the official URL, publication year, page, state,
+inferred crops and topics. Use **Index agricultural knowledge** in the Streamlit sidebar to
+apply the BGE-token-aware splitter and build the local persistent Chroma collection. Use the
+rebuild option after the corpus, embedding model or chunking settings change. The `.chroma`
+directory is local generated state and is not committed.
 
 Current IMD state advisories are requested at question time. A state must be present in the
-question or in the active prediction inputs. If IMD is unavailable, diagnostics report the
-failure rather than silently substituting an old bulletin.
+question or in the active prediction inputs. If IMD is unavailable or returns an unreadable
+PDF, the application explicitly declines the current-data request. It does not substitute a
+stored document or present prediction-form rainfall, humidity or temperature as live weather.
+
+Crop filtering also requires the retrieved text to name the requested crop. Incidental phrases
+such as `rice-fallows`, `rice kanji` or a standing paddy crop do not make the surrounding pulse
+recommendation valid rice guidance.
 
 Streamlit session state stores only `messages` and `prediction`.
 
@@ -82,7 +97,7 @@ model's `log1p(yield)` output. The app displays the largest contributions in a
 chart and table. SHAP explains model behavior, not agricultural causation.
 
 The fertilizer model runs in a short-lived worker process. This keeps its native
-LightGBM runtime isolated from Streamlit, FAISS, and PyTorch on macOS while preserving
+LightGBM runtime isolated from Streamlit and the embedding runtime on macOS while preserving
 the original trained artifact, preprocessing, probabilities, and SHAP explanation.
 
 The current artifact bundle contains mixed serialization provenance: some
@@ -97,12 +112,18 @@ its inputs. This creates target leakage for a true pre-season forecast, so the a
 labels it as a retrospective estimate. Retrain the model without those features
 before using it for forward-looking yield prediction.
 
+The yield artifact is served with `xgboost==3.0.5`. Newer `3.3.0` native wheels
+segfault while unpickling this legacy artifact on macOS, whereas 3.0.5 loads and
+passes the prediction tests. Re-export the model with `Booster.save_model()` before
+upgrading that runtime.
+
 ## Diagnostics
 
 This build is configured for transparent development diagnostics. Unexpected
 failures display their exception type and message instead of a generic model error.
-RAG decisions and retrieval failures are available in the
-**Technical diagnostics** expander after an interaction.
+Retrieved passages, relevance values and source links are shown after an interaction.
+Additional routing details are available through the **Technical diagnostics** expander
+when `DEBUG=true`.
 
 ## Setup
 
@@ -119,16 +140,50 @@ Configure the Groq API in `.env`. Never commit this file or send the key in chat
 ```env
 GROQ_API_KEY=your_real_groq_api_key
 GROQ_BASE_URL=https://api.groq.com/openai/v1
-GROQ_MODEL=openai/gpt-oss-120b
+GROQ_MODEL=openai/gpt-oss-20b
 GROQ_TIMEOUT=60
-GROQ_MAX_RETRIES=3
+GROQ_MAX_RETRIES=2
 GROQ_ASR_MODEL=whisper-large-v3
 VOICE_ENABLED=true
-EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
-TOP_K=4
-RAG_MIN_RELEVANCE=0.25
+EMBEDDING_MODEL=BAAI/bge-base-en-v1.5
+RAG_DATA_DIR=data/knowledge
+CHROMA_PERSIST_DIR=.chroma
+RAG_TOP_K=5
+RAG_CHUNK_SIZE=500
+RAG_CHUNK_OVERLAP=80
+RAG_MIN_RELEVANCE=0.62
+RAG_HYBRID_ENABLED=true
+RAG_HYBRID_CANDIDATES=20
+RAG_REGION_MATCH_BOOST=0.25
 DEBUG=true
 ```
+
+## RAG evaluation
+
+The checked-in benchmark contains 38 questions: 35 answerable questions linked to an
+answer-bearing source, page and phrase set, plus three abstention cases. Twenty-five
+answerable questions form the development split; the remaining ten answerable questions
+and three safety cases form the holdout split.
+
+Run retrieval and safety evaluation without an API call:
+
+```bash
+python scripts/evaluate_rag.py --output outputs/rag_evaluation_retrieval.json
+```
+
+Run a rate-limited five-answer Groq sample while retrieving all 38 questions:
+
+```bash
+python scripts/evaluate_rag.py --generate --generation-limit 5 \
+  --request-interval 10 --resume --output outputs/rag_evaluation.json
+```
+
+The improved retriever reached answer-bearing Hit@5 `0.9714`, MRR `0.8905` and
+nDCG@5 `0.9112`, compared with `0.9143`, `0.7986` and `0.8278` for the earlier
+dense-candidate configuration. The five completed Groq answers scored token F1 `0.4801`
+and ROUGE-L F1 `0.4253`. These lexical metrics compare wording with short references;
+they are not factuality scores. See [docs/RAG_EVALUATION.md](docs/RAG_EVALUATION.md) for
+the formulas, workflow, case analysis and limitations.
 
 Run:
 
@@ -138,6 +193,10 @@ source .venv/bin/activate
 ```
 
 This edition runs locally on port `8504`. The `.gitignore` excludes `.env` and `.venv`.
+
+Run the test suite from the repository root with `python -m pytest -q`. Using the
+standalone `pytest` executable may omit the repository root from Python's import path in
+some environments.
 
 ## M6 deployment interface
 
@@ -149,7 +208,7 @@ The Streamlit sidebar exposes three pages:
   prediction preview and downloadable results.
 
 Uploaded CSV files are processed only for the current Streamlit session. They are not
-added to the RAG corpus or persistent FAISS index. On Streamlit Community Cloud, set
+added to the RAG corpus or persistent Chroma collection. On Streamlit Community Cloud, set
 `GROQ_API_KEY` and the other values from `.env.example` through application Secrets;
 never upload or commit the local `.env` file.
 
