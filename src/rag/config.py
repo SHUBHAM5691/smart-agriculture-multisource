@@ -73,6 +73,9 @@ class RAGSettings:
     rerank_candidate_pool: int = 50
     rerank_lexical_weight: float = 0.4
     rerank_page_weight: float = 0.5
+    hybrid_enabled: bool = True
+    hybrid_candidate_pool: int = 20
+    region_match_boost: float = 0.25
     scope_guard_enabled: bool = True
 
     @classmethod
@@ -111,6 +114,11 @@ class RAGSettings:
             rerank_page_weight=_bounded_float(
                 "RAG_RERANK_PAGE_WEIGHT", 0.5, minimum=0.0, maximum=1.0
             ),
+            hybrid_enabled=_boolean("RAG_HYBRID_ENABLED", True),
+            hybrid_candidate_pool=_positive_int("RAG_HYBRID_CANDIDATES", 20),
+            region_match_boost=_bounded_float(
+                "RAG_REGION_MATCH_BOOST", 0.25, minimum=0.0, maximum=1.0
+            ),
             scope_guard_enabled=_boolean("RAG_SCOPE_GUARD_ENABLED", True),
         )
         if overrides:
@@ -129,5 +137,7 @@ class RAGSettings:
             raise ValueError("RAG_CHUNK_OVERLAP must be smaller than RAG_CHUNK_SIZE.")
         if self.rerank_candidate_pool < self.top_k:
             raise ValueError("RAG_RERANK_CANDIDATES must be at least RAG_TOP_K.")
+        if self.hybrid_candidate_pool < self.top_k:
+            raise ValueError("RAG_HYBRID_CANDIDATES must be at least RAG_TOP_K.")
         if not self.groq_model:
             raise ValueError("GROQ_MODEL cannot be empty.")

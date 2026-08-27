@@ -69,6 +69,7 @@ st.markdown(
 - Do not enter guessed measurements for real agricultural decisions.
 - The yield model currently uses production-derived fields and should be treated as retrospective, not as a pre-season forecast.
 - Retrieved guidance may come from national or regional publications. Check the displayed source and confirm regional applicability.
+- If the current IMD bulletin cannot be read, the app will decline the live request instead of treating form inputs or stored documents as current weather.
 - Verify fertilizer and pesticide decisions using a soil test, current product label and local agricultural expert.
 """
 )

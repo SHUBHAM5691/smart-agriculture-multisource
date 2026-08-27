@@ -6,7 +6,12 @@ from pathlib import Path
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 
-from src.rag.vector_store import ChromaRetriever, RetrievedChunk, rerank_chunks
+from src.rag.vector_store import (
+    ChromaRetriever,
+    RetrievedChunk,
+    explicitly_supports_crop,
+    rerank_chunks,
+)
 
 
 class StableTestEmbeddings(Embeddings):
@@ -168,3 +173,45 @@ def test_relevance_gate_rejects_a_weak_query(tmp_path: Path) -> None:
     )
 
     assert retriever.search("marine engine injector", k=1) == []
+
+
+def test_rice_filter_rejects_incidental_rice_fallow_language(tmp_path: Path) -> None:
+    retriever = ChromaRetriever(
+        persist_directory=tmp_path / "chroma",
+        collection_name="crop-evidence-test",
+        embeddings=StableTestEmbeddings(),
+    )
+    shared = {
+        "crop": "rice",
+        "crops": ["rice"],
+        "region": "tamil nadu",
+        "regions": ["india", "tamil nadu"],
+        "season": "all",
+        "seasons": ["all"],
+    }
+    retriever.add_documents(
+        [
+            Document(
+                page_content=(
+                    "Rice-fallows pulse crop: broadcast seed before harvest of the "
+                    "standing paddy crop, or before harvesting the paddy, and treat "
+                    "the pulse seed for rice-weevil control with Rhizobium."
+                ),
+                metadata={**shared, "source": "pulse.pdf", "page": 1, "chunk_index": 0},
+            ),
+            Document(
+                page_content=(
+                    "For rice cultivation, treat paddy seed with Pseudomonas "
+                    "before sowing."
+                ),
+                metadata={**shared, "source": "rice.pdf", "page": 2, "chunk_index": 0},
+            ),
+        ],
+        ["pulse", "rice"],
+    )
+
+    matches = retriever.search("rice seed treatment", k=5, filters={"crop": "rice"})
+
+    assert [match.source for match in matches] == ["rice.pdf"]
+    assert not explicitly_supports_crop("Mix inoculant using rice kanji.", "rice")
+    assert explicitly_supports_crop("Treat paddy seed before sowing.", "rice")

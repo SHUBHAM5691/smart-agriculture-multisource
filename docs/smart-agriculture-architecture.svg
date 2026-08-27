@@ -57,14 +57,14 @@
 <rect x="1142" y="1124" width="96" height="42" rx="10" fill="#e9f7df" stroke="#4d9a36" stroke-width="2"/><text x="1190" y="1152" text-anchor="middle" class="yn">YES</text>
 <rect x="1672" y="1124" width="96" height="42" rx="10" fill="#ffe8e8" stroke="#d74747" stroke-width="2"/><text x="1720" y="1152" text-anchor="middle" class="yn">NO</text>
 
-<rect class="box" x="865" y="1162" width="650" height="88" fill="#fff8d9" stroke="#e2ad24"/><text x="1190" y="1199" text-anchor="middle" class="head">IS A CURRENT, VERIFIED IMD</text><text x="1190" y="1230" text-anchor="middle" class="head">AGROMET BULLETIN AVAILABLE?</text>
+<rect class="box" x="865" y="1162" width="650" height="88" fill="#fff8d9" stroke="#e2ad24"/><text x="1190" y="1199" text-anchor="middle" class="head">DOES THE QUESTION REQUIRE</text><text x="1190" y="1230" text-anchor="middle" class="head">CURRENT IMD DATA?</text>
 
 <!-- second decision with separated outputs -->
 <path class="dash" d="M1190 1250V1295H955V1340"/>
 <path class="dash" d="M1190 1250V1295H1425V1340"/>
 <rect x="907" y="1297" width="96" height="42" rx="10" fill="#e9f7df" stroke="#4d9a36" stroke-width="2"/><text x="955" y="1325" text-anchor="middle" class="yn">YES</text>
 <rect x="1377" y="1297" width="96" height="42" rx="10" fill="#ffe8e8" stroke="#d74747" stroke-width="2"/><text x="1425" y="1325" text-anchor="middle" class="yn">NO</text>
-<rect class="box" x="770" y="1340" width="370" height="112" fill="#eaf4ff" stroke="#2074ba"/><text x="955" y="1381" text-anchor="middle" class="head">IMD + CHROMA RETRIEVAL</text><text x="955" y="1413" text-anchor="middle" class="small">combine current bulletin with static evidence</text><text x="955" y="1439" text-anchor="middle" class="small">live advice is not stored in the static index</text>
+<rect class="box" x="770" y="1340" width="370" height="112" fill="#eaf4ff" stroke="#2074ba"/><text x="955" y="1381" text-anchor="middle" class="head">VERIFIED IMD + CHROMA</text><text x="955" y="1413" text-anchor="middle" class="small">missing or unreadable bulletin → abstain</text><text x="955" y="1439" text-anchor="middle" class="small">live advice is not stored in the static index</text>
 <rect class="box" x="1235" y="1340" width="380" height="112" fill="#f2eafd" stroke="#7137a7"/><text x="1425" y="1381" text-anchor="middle" class="head">CHROMA RAG RETRIEVAL</text><text x="1425" y="1413" text-anchor="middle" class="small">search metadata-rich static chunks</text><text x="1425" y="1439" text-anchor="middle" class="small">normalized BGE similarity • Top-K = 5</text>
 <rect class="box" x="1605" y="1525" width="170" height="120" fill="#f9eef0" stroke="#cc5262"/><text x="1690" y="1566" text-anchor="middle" class="head">ABSTAIN</text><text x="1690" y="1598" text-anchor="middle" class="small">unsupported or</text><text x="1690" y="1624" text-anchor="middle" class="small">missing evidence</text>
 

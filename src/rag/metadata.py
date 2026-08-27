@@ -37,6 +37,21 @@ CROP_ALIASES: dict[str, tuple[str, ...]] = {
     "guava": ("guava",),
     "grapes": ("grape", "grapes"),
     "citrus": ("citrus", "orange", "lime", "lemon"),
+    "arecanut": ("arecanut", "areca nut"),
+    "apple": ("apple",),
+    "blackgram": ("blackgram", "black gram", "urd", "urad"),
+    "chickpea": ("chickpea", "chick pea", "bengal gram"),
+    "coffee": ("coffee",),
+    "cowpea": ("cowpea", "cow pea"),
+    "horsegram": ("horsegram", "horse gram"),
+    "jute": ("jute",),
+    "kidneybean": ("kidneybean", "kidney bean", "rajma"),
+    "mothbean": ("mothbean", "moth bean"),
+    "mungbean": ("mungbean", "mung bean", "green gram", "greengram"),
+    "muskmelon": ("muskmelon", "musk melon"),
+    "pigeonpea": ("pigeonpea", "pigeon pea", "pigeonpeas", "redgram", "arhar"),
+    "pomegranate": ("pomegranate",),
+    "watermelon": ("watermelon", "water melon"),
 }
 
 SEASON_ALIASES: dict[str, tuple[str, ...]] = {
@@ -107,6 +122,23 @@ def _matched_aliases(
     ]
 
 
+def canonical_crop(value: str) -> str:
+    """Return the metadata label used for a crop name or model class."""
+
+    normalized = value.strip().casefold()
+    for label, aliases in CROP_ALIASES.items():
+        if normalized == label or normalized in aliases:
+            return label
+    return normalized
+
+
+def crop_from_text(text: str) -> str | None:
+    """Infer one unambiguous crop for query-time filtering."""
+
+    matches = _matched_aliases(text.casefold(), CROP_ALIASES)
+    return matches[0] if len(matches) == 1 else None
+
+
 def tag_chunk_metadata(
     *,
     content: str,
@@ -161,7 +193,7 @@ def normalize_retrieval_filters(
         if key not in FILTER_FIELDS:
             allowed = ", ".join(sorted(FILTER_FIELDS))
             raise ValueError(f"Unsupported retrieval filter {raw_key!r}. Use: {allowed}.")
-        normalized[key] = value
+        normalized[key] = canonical_crop(value) if key == "crop" else value
     return normalized
 
 

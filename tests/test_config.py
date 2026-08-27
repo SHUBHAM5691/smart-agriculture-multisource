@@ -18,6 +18,9 @@ def test_default_settings_point_to_repo_corpus() -> None:
     assert settings.min_relevance == 0.62
     assert settings.rerank_enabled is True
     assert settings.rerank_candidate_pool == 50
+    assert settings.hybrid_enabled is True
+    assert settings.hybrid_candidate_pool == 20
+    assert settings.region_match_boost == 0.25
     assert settings.scope_guard_enabled is True
 
 

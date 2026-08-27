@@ -1,7 +1,12 @@
 import unittest
 from unittest.mock import patch
 
-from src.rag.imd_advisory import identify_state, retrieve_live_advisory, wants_live_advisory
+from src.rag.imd_advisory import (
+    fetch_current_state_advisory,
+    identify_state,
+    retrieve_live_advisory,
+    wants_live_advisory,
+)
 
 
 class ImdAdvisoryTests(unittest.TestCase):
@@ -22,6 +27,19 @@ class ImdAdvisoryTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertEqual(docs[0]["rank"], 1)
         fetch.assert_called_once_with("Tamil Nadu")
+
+    @patch("src.rag.imd_advisory._fetch")
+    def test_empty_imd_pdf_is_reported_as_unreadable(self, fetch):
+        fetch.side_effect = [
+            b'<a href="https://mausam.imd.gov.in/current.pdf">PDF</a>',
+            b"",
+        ]
+        fetch_current_state_advisory.cache_clear()
+
+        with self.assertRaisesRegex(RuntimeError, "no readable current PDF"):
+            fetch_current_state_advisory("Tamil Nadu")
+
+        fetch_current_state_advisory.cache_clear()
 
 
 if __name__ == "__main__":

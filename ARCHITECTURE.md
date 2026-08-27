@@ -17,12 +17,17 @@ documents.
    English embedding corpus.
 3. `assess_scope` rejects requests that cannot be answered from supported evidence.
 4. `retrieve` searches the persistent Chroma collection using normalized BGE-base-en-v1.5
-   embeddings, metadata filters and lexical/page reranking. A state filter falls back to
-   national evidence when no state-specific passage is available.
+   embeddings, metadata filters, a lexical candidate path and lexical/page reranking.
+   State-specific and national candidates are compared together with a bounded local
+   preference. Crop evidence must name
+   the requested crop after incidental terms such as `rice-fallows` are removed.
 5. A current-weather question fetches the matching official IMD state bulletin. Those passages
-   enter the same graph as live supplemental sources and are not stored in Chroma.
+   enter the same graph as live supplemental sources and are not stored in Chroma. A missing,
+   empty or unreadable bulletin causes an explicit abstention before the graph can use static
+   documents or prediction inputs as current conditions.
 6. `compose_answer` gives Groq GPT-OSS-20B only the selected passages and clearly labelled
-   prediction/SHAP context. It enforces concise grounded answers and numbered citations.
+   prediction/SHAP context. Prediction inputs are labelled as model features rather than live
+   observations. The prompt enforces concise grounded answers and numbered citations.
 7. The answer and source metadata return to Streamlit and remain in the checkpointed thread.
 
 ## Main modules
@@ -41,18 +46,22 @@ documents.
 
 - BGE-base-en-v1.5, 768 dimensions, normalized vectors and cosine distance.
 - Maximum 500 BGE tokens per chunk with 80-token overlap.
-- 50 dense candidates reranked to the top five passages.
+- 50 dense candidates plus 20 lexical candidates reranked to the top five passages.
 - Minimum dense relevance `0.62` and a 4,000-token context budget.
+- Lexical weight `0.4`, page-context weight `0.5`, and state-match boost `0.25`.
 - Groq `openai/gpt-oss-20b`, temperature `0`, 60-second timeout and two retries.
 
-These are the settings carried from the Group 12 evaluated RAG implementation. The larger
-multi-source corpus still needs its own labelled retrieval and generation benchmark before
-claiming equivalent metric results.
+The 38-question multi-source benchmark reached answer-bearing Hit@5 `0.9714`, MRR
+`0.8905` and nDCG@5 `0.9112`. Five completed Groq generations scored token F1 `0.4801`
+and ROUGE-L F1 `0.4253`. Full formulas, commands and question-level evidence are in
+`docs/RAG_EVALUATION.md` and `outputs/rag_evaluation.json`.
 
 ## Safety and limitations
 
 - SHAP explains model behaviour, not agricultural causation.
 - Live IMD retrieval depends on the official site and a supplied or detected state.
+- Static answers are restricted to the official passages collected under `data/knowledge`;
+  the workflow does not search the general web.
 - Location sharing is optional and requires browser consent; manual selection remains available.
 - The yield model uses production-derived inputs and is retrospective, not a pre-season forecast.
 - Chemical recommendations must be checked against current labels and local extension advice.

@@ -14,7 +14,12 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 
-from src.rag.metadata import build_chroma_filter
+from src.rag.metadata import (
+    CROP_ALIASES,
+    FILTER_FIELDS,
+    build_chroma_filter,
+    normalize_retrieval_filters,
+)
 
 
 WORD_PATTERN = re.compile(r"[^\W_]+", flags=re.UNICODE)
@@ -51,6 +56,15 @@ LEXICAL_STOPWORDS = {
     "with",
 }
 
+RICE_INCIDENTAL_PATTERNS = (
+    r"\brice[\s-]+fallows?\b",
+    r"\brice\s+(?:kanji|gruel|husk|straw)\b",
+    r"\bstanding\s+paddy\s+crop\b",
+    r"\bharvest\s+of\s+(?:the\s+)?paddy\s+crop\b",
+    r"\bharvesting\s+(?:the\s+)?paddy(?:\s+crop)?\b",
+    r"\brice[\s-]+weevils?\b",
+)
+
 
 @dataclass(frozen=True, slots=True)
 class RetrievedChunk:
@@ -80,6 +94,37 @@ def _lexical_terms(text: str) -> set[str]:
         for token in WORD_PATTERN.findall(text)
         if len(token) > 1 and token.casefold() not in LEXICAL_STOPWORDS
     }
+
+
+def explicitly_supports_crop(content: str, crop: str) -> bool:
+    """Reject chunks where the requested crop occurs only as incidental context."""
+
+    normalized_crop = crop.strip().casefold()
+    searchable = content.casefold()
+    if normalized_crop == "rice":
+        for pattern in RICE_INCIDENTAL_PATTERNS:
+            searchable = re.sub(pattern, " ", searchable)
+    aliases = CROP_ALIASES.get(normalized_crop, (normalized_crop,))
+    return any(
+        re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", searchable)
+        for alias in aliases
+    )
+
+
+def _metadata_matches(metadata: Mapping[str, Any], filters: Mapping[str, str]) -> bool:
+    for key, value in filters.items():
+        field, operator = FILTER_FIELDS[key]
+        actual = metadata.get(field)
+        if operator == "$contains":
+            values = actual if isinstance(actual, list) else [actual]
+            normalized_values = {
+                str(item).casefold() for item in values if item is not None
+            }
+            if value not in normalized_values:
+                return False
+        elif str(actual).casefold() != value:
+            return False
+    return True
 
 
 def rerank_chunks(
@@ -176,6 +221,8 @@ class ChromaRetriever:
         rerank_candidate_pool: int = 50,
         rerank_lexical_weight: float = 0.4,
         rerank_page_weight: float = 0.5,
+        hybrid_enabled: bool = False,
+        hybrid_candidate_pool: int = 20,
     ) -> None:
         self.persist_directory = persist_directory
         self.collection_name = collection_name
@@ -185,6 +232,11 @@ class ChromaRetriever:
         self.rerank_candidate_pool = rerank_candidate_pool
         self.rerank_lexical_weight = rerank_lexical_weight
         self.rerank_page_weight = rerank_page_weight
+        self.hybrid_enabled = hybrid_enabled
+        self.hybrid_candidate_pool = hybrid_candidate_pool
+        self._lexical_rows: list[
+            tuple[str, str, Mapping[str, Any], set[str]]
+        ] | None = None
         self.persist_directory.mkdir(parents=True, exist_ok=True)
         self._store = self._create_store()
 
@@ -218,6 +270,7 @@ class ChromaRetriever:
             }:
                 raise
         self._store = self._create_store()
+        self._lexical_rows = None
 
     def add_documents(
         self, documents: Sequence[Document], ids: Sequence[str]
@@ -227,6 +280,92 @@ class ChromaRetriever:
         if not documents:
             return
         self._store.add_documents(documents=list(documents), ids=list(ids))
+        self._lexical_rows = None
+
+    def _all_lexical_rows(self) -> list[tuple[str, str, Mapping[str, Any], set[str]]]:
+        if self._lexical_rows is None:
+            collection = chromadb.PersistentClient(
+                path=str(self.persist_directory)
+            ).get_collection(self.collection_name)
+            payload = collection.get(include=["documents", "metadatas"])
+            documents = payload.get("documents") or []
+            metadatas = payload.get("metadatas") or []
+            self._lexical_rows = [
+                (str(identifier), str(content), metadata or {}, _lexical_terms(str(content)))
+                for identifier, content, metadata in zip(
+                    payload.get("ids") or [], documents, metadatas
+                )
+            ]
+        return self._lexical_rows
+
+    def _hybrid_chunks(
+        self,
+        query: str,
+        *,
+        filters: Mapping[str, str],
+        requested_crop: str | None,
+    ) -> list[RetrievedChunk]:
+        query_terms = _lexical_terms(query)
+        if not query_terms:
+            return []
+        candidates = []
+        for identifier, content, metadata, terms in self._all_lexical_rows():
+            if filters and not _metadata_matches(metadata, filters):
+                continue
+            if requested_crop and not explicitly_supports_crop(content, requested_crop):
+                continue
+            coverage = len(query_terms.intersection(terms)) / len(query_terms)
+            if coverage:
+                candidates.append((coverage, identifier, content, metadata))
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        selected = candidates[: self.hybrid_candidate_pool]
+        if not selected:
+            return []
+
+        collection = chromadb.PersistentClient(
+            path=str(self.persist_directory)
+        ).get_collection(self.collection_name)
+        embedding_payload = collection.get(
+            ids=[identifier for _, identifier, _, _ in selected],
+            include=["embeddings"],
+        )
+        embedding_ids = embedding_payload.get("ids") or []
+        stored_embeddings = embedding_payload.get("embeddings")
+        embeddings_by_id = dict(
+            zip(embedding_ids, [] if stored_embeddings is None else stored_embeddings)
+        )
+        query_embedding = self.embeddings.embed_query(query)
+        query_norm = math.sqrt(sum(value * value for value in query_embedding)) or 1.0
+        chunks = []
+        for _, identifier, content, metadata in selected:
+            embedding = embeddings_by_id.get(identifier)
+            if embedding is None:
+                continue
+            embedding_norm = math.sqrt(sum(float(value) ** 2 for value in embedding)) or 1.0
+            cosine = sum(
+                float(left) * float(right)
+                for left, right in zip(query_embedding, embedding)
+            ) / (query_norm * embedding_norm)
+            chunks.append(
+                RetrievedChunk(
+                    content=content,
+                    source=str(metadata.get("source", "unknown")),
+                    page=int(metadata.get("page", 0)),
+                    chunk_index=int(metadata.get("chunk_index", 0)),
+                    relevance=max(0.0, min(1.0, cosine)),
+                    crop=str(metadata.get("crop", "general")),
+                    region=str(metadata.get("region", "india")),
+                    season=str(metadata.get("season", "all")),
+                    organization=str(metadata.get("organization", "")),
+                    document_version=str(metadata.get("document_version", "")),
+                    crops=tuple(metadata.get("crops", [])),
+                    regions=tuple(metadata.get("regions", [])),
+                    seasons=tuple(metadata.get("seasons", [])),
+                    source_url=str(metadata.get("source_url", "")),
+                    live=bool(metadata.get("live", False)),
+                )
+            )
+        return chunks
 
     def search(
         self,
@@ -240,7 +379,8 @@ class ChromaRetriever:
         if self.count() == 0:
             return []
 
-        where = build_chroma_filter(filters)
+        normalized_filters = normalize_retrieval_filters(filters)
+        where = build_chroma_filter(normalized_filters)
         candidate_count = max(k, self.rerank_candidate_pool) if self.rerank_enabled else k
         search_arguments: dict[str, Any] = {"k": candidate_count}
         if where:
@@ -270,8 +410,25 @@ class ChromaRetriever:
                     live=bool(metadata.get("live", False)),
                 )
             )
-        if chunks and chunks[0].relevance < self.min_relevance:
-            return []
+        requested_crop = normalized_filters.get("crop")
+        if requested_crop:
+            chunks = [
+                chunk
+                for chunk in chunks
+                if explicitly_supports_crop(chunk.content, requested_crop)
+            ]
+        if self.hybrid_enabled:
+            hybrid_chunks = self._hybrid_chunks(
+                query,
+                filters=normalized_filters,
+                requested_crop=requested_crop,
+            )
+            seen = {(chunk.source, chunk.page, chunk.chunk_index) for chunk in chunks}
+            chunks.extend(
+                chunk
+                for chunk in hybrid_chunks
+                if (chunk.source, chunk.page, chunk.chunk_index) not in seen
+            )
         if self.rerank_enabled:
             chunks = rerank_chunks(
                 query,
@@ -279,4 +436,11 @@ class ChromaRetriever:
                 lexical_weight=self.rerank_lexical_weight,
                 page_weight=self.rerank_page_weight,
             )
+        if chunks:
+            top = chunks[0]
+            lexical_coverage = len(
+                _lexical_terms(query).intersection(_lexical_terms(top.content))
+            ) / (len(_lexical_terms(query)) or 1)
+            if top.relevance < self.min_relevance and lexical_coverage < 0.25:
+                return []
         return chunks[:k]

@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from langgraph.checkpoint.memory import InMemorySaver
-
 from src.rag.config import RAGSettings
 from src.rag.embeddings import build_embeddings
-from src.rag.graph import build_rag_graph
+from src.rag.graph import build_memory_saver, build_rag_graph
 from src.rag.models import build_chat_model
 from src.rag.vector_store import ChromaRetriever
 
@@ -21,6 +19,8 @@ def build_retriever(settings: RAGSettings) -> ChromaRetriever:
         rerank_candidate_pool=settings.rerank_candidate_pool,
         rerank_lexical_weight=settings.rerank_lexical_weight,
         rerank_page_weight=settings.rerank_page_weight,
+        hybrid_enabled=settings.hybrid_enabled,
+        hybrid_candidate_pool=settings.hybrid_candidate_pool,
     )
 
 
@@ -36,5 +36,5 @@ def build_service_graph(
         llm=llm,
         retriever=retriever,
         settings=settings,
-        checkpointer=InMemorySaver(),
+        checkpointer=build_memory_saver(),
     )

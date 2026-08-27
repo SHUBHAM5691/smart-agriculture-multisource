@@ -6,7 +6,8 @@ The application connects prediction and document-grounded follow-up questions:
 2. The prediction and its SHAP explanation are displayed and stored in memory.
 3. LangGraph rewrites follow-ups, checks scope, retrieves evidence and composes the answer.
 4. BGE embeddings and persistent ChromaDB search the official multi-source corpus with
-   dense retrieval, lexical reranking and crop, state and season metadata.
+   dense retrieval, a lexical candidate path, reranking and crop, state and season metadata. State is a soft
+   preference so that a weak local match cannot hide stronger national evidence.
 5. Current weather-sensitive questions add a state bulletin from IMD as a labelled live
    source inside the same graph instead of embedding stale advisories.
 6. Groq GPT-OSS-20B answers from the stored prediction, SHAP context and cited passages.
@@ -53,6 +54,10 @@ management, Vikaspedia package-of-practices, TNAU Agriculture and Horticulture 2
 and the ICAR 2025 Kharif state advisories. The original `data/agriculture_knowledge.txt`
 remains only as a safe fallback.
 
+Static RAG answers use only passages collected in this repository. The application does not
+perform an open-web search. Current conditions are the one exception: they require a readable,
+official IMD bulletin fetched for that request.
+
 Build or refresh the local knowledge corpus:
 
 ```bash
@@ -73,8 +78,13 @@ rebuild option after the corpus, embedding model or chunking settings change. Th
 directory is local generated state and is not committed.
 
 Current IMD state advisories are requested at question time. A state must be present in the
-question or in the active prediction inputs. If IMD is unavailable, diagnostics report the
-failure rather than silently substituting an old bulletin.
+question or in the active prediction inputs. If IMD is unavailable or returns an unreadable
+PDF, the application explicitly declines the current-data request. It does not substitute a
+stored document or present prediction-form rainfall, humidity or temperature as live weather.
+
+Crop filtering also requires the retrieved text to name the requested crop. Incidental phrases
+such as `rice-fallows`, `rice kanji` or a standing paddy crop do not make the surrounding pulse
+recommendation valid rice guidance.
 
 Streamlit session state stores only `messages` and `prediction`.
 
@@ -142,8 +152,38 @@ RAG_TOP_K=5
 RAG_CHUNK_SIZE=500
 RAG_CHUNK_OVERLAP=80
 RAG_MIN_RELEVANCE=0.62
+RAG_HYBRID_ENABLED=true
+RAG_HYBRID_CANDIDATES=20
+RAG_REGION_MATCH_BOOST=0.25
 DEBUG=true
 ```
+
+## RAG evaluation
+
+The checked-in benchmark contains 38 questions: 35 answerable questions linked to an
+answer-bearing source, page and phrase set, plus three abstention cases. Twenty-five
+answerable questions form the development split; the remaining ten answerable questions
+and three safety cases form the holdout split.
+
+Run retrieval and safety evaluation without an API call:
+
+```bash
+python scripts/evaluate_rag.py --output outputs/rag_evaluation_retrieval.json
+```
+
+Run a rate-limited five-answer Groq sample while retrieving all 38 questions:
+
+```bash
+python scripts/evaluate_rag.py --generate --generation-limit 5 \
+  --request-interval 10 --resume --output outputs/rag_evaluation.json
+```
+
+The improved retriever reached answer-bearing Hit@5 `0.9714`, MRR `0.8905` and
+nDCG@5 `0.9112`, compared with `0.9143`, `0.7986` and `0.8278` for the earlier
+dense-candidate configuration. The five completed Groq answers scored token F1 `0.4801`
+and ROUGE-L F1 `0.4253`. These lexical metrics compare wording with short references;
+they are not factuality scores. See [docs/RAG_EVALUATION.md](docs/RAG_EVALUATION.md) for
+the formulas, workflow, case analysis and limitations.
 
 Run:
 
@@ -153,6 +193,10 @@ source .venv/bin/activate
 ```
 
 This edition runs locally on port `8504`. The `.gitignore` excludes `.env` and `.venv`.
+
+Run the test suite from the repository root with `python -m pytest -q`. Using the
+standalone `pytest` executable may omit the repository root from Python's import path in
+some environments.
 
 ## M6 deployment interface
 

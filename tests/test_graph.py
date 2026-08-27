@@ -15,6 +15,7 @@ from src.rag.graph import (
     ensure_source_citation,
     fit_chunks_to_token_budget,
     normalize_answer_citations,
+    select_generation_evidence,
 )
 from src.rag.vector_store import RetrievedChunk
 
@@ -87,6 +88,7 @@ def test_first_turn_retrieves_and_returns_sources(tmp_path: Path) -> None:
     )
 
     assert retriever.queries == ["How should rice be irrigated?"]
+    assert retriever.filters == [{"crop": "rice"}]
     assert result["messages"][-1].content.endswith("[1].")
     assert result["sources"][0]["source"] == "TNAU/AGRICULTURE.pdf"
     assert len(llm.prompts) == 1
@@ -148,14 +150,16 @@ def test_filters_and_prediction_context_reach_the_answer_prompt(
         config={"configurable": {"thread_id": "prediction-context"}},
     )
 
-    assert retriever.filters[-1] == {
+    assert retriever.filters[0] == {
         "crop": "rice",
         "region": "tamil nadu",
         "season": "kharif",
     }
+    assert retriever.filters[-1] == {"crop": "rice", "season": "kharif"}
     prompt = str(llm.prompts[-1][-1].content)
     assert '"prediction": "rice"' in prompt
     assert '"feature": "rainfall"' in prompt
+    assert "NOT LIVE OR OBSERVED CONDITIONS" in prompt
 
 
 def test_indic_question_is_translated_for_retrieval(
@@ -201,6 +205,31 @@ def test_context_is_trimmed_to_the_token_budget() -> None:
     assert len(selected) == 1
     assert used_tokens <= 80
     assert len(selected[0].content) < len(chunks[0].content)
+
+
+def test_treatment_question_uses_one_source_page() -> None:
+    chunks = [
+        RetrievedChunk(
+            content="Treat rice seed with Pseudomonas.",
+            source="kerala.pdf",
+            page=10,
+            chunk_index=0,
+            relevance=0.9,
+        ),
+        RetrievedChunk(
+            content="Treat rice seed with Carbendazim.",
+            source="jharkhand.pdf",
+            page=20,
+            chunk_index=0,
+            relevance=0.88,
+        ),
+    ]
+
+    selected = select_generation_evidence(
+        "How should rice seed be treated before sowing?", chunks
+    )
+
+    assert [chunk.source for chunk in selected] == ["kerala.pdf"]
 
 
 def test_decorative_citations_are_normalized() -> None:
@@ -268,6 +297,7 @@ def test_live_advisory_is_grounded_even_when_scope_guard_rejects_live_queries(
     assert result["messages"][-1].content.endswith("[1].")
     assert result["sources"][0]["live"] is True
     assert result["sources"][0]["source_url"].startswith("https://mausam.imd.gov.in")
+    assert "LIVE OFFICIAL BULLETIN" in str(llm.prompts[-1][-1].content)
 
 
 def test_region_filter_falls_back_to_national_retrieval(tmp_path: Path) -> None:
