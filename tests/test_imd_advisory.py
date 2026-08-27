@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from rag.imd_advisory import identify_state, retrieve_live_advisory, wants_live_advisory
+from src.rag.imd_advisory import identify_state, retrieve_live_advisory, wants_live_advisory
 
 
 class ImdAdvisoryTests(unittest.TestCase):
@@ -14,7 +14,7 @@ class ImdAdvisoryTests(unittest.TestCase):
         self.assertEqual(docs, [])
         self.assertIn("state name", error)
 
-    @patch("rag.imd_advisory.fetch_current_state_advisory")
+    @patch("src.rag.imd_advisory.fetch_current_state_advisory")
     def test_prediction_state_can_supply_location(self, fetch):
         fetch.return_value = [{"content": "Rice rainfall advisory", "source": "IMD", "live": True}]
         prediction = {"inputs": {"state": "Tamil Nadu"}}

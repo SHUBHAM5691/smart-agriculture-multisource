@@ -6,10 +6,7 @@ __pycache__/
 .DS_Store
 tmp/
 data/downloads/
+.chroma/
 
-# Deployment assets: keep the prepared corpus and persistent FAISS index in Git.
-# This prevents Streamlit cold starts from rebuilding all document embeddings.
+# Keep the collected source passages, but build the local Chroma collection at runtime.
 !data/knowledge/chunks.jsonl
-!data/vector_index/
-!data/vector_index/knowledge.faiss
-!data/vector_index/metadata.json

@@ -3,7 +3,7 @@ import streamlit as st
 
 from prediction.fertilizer_subprocess import predict_fertilizer
 from prediction.real_model import RealCropModel
-from prediction.real_predictors import RealYieldModel
+from prediction.yield_subprocess import predict_yield
 
 
 st.set_page_config(page_title="Batch Testing | Smart Agriculture", page_icon="📄", layout="wide")
@@ -75,7 +75,6 @@ def validate_frame(frame: pd.DataFrame, prediction_type: str) -> pd.DataFrame:
 def run_batch(frame: pd.DataFrame, prediction_type: str) -> pd.DataFrame:
     results = []
     crop_model = RealCropModel() if prediction_type == "Crop" else None
-    yield_model = RealYieldModel() if prediction_type == "Yield" else None
     for row_number, row in frame.iterrows():
         inputs = row.to_dict()
         try:
@@ -89,7 +88,7 @@ def run_batch(frame: pd.DataFrame, prediction_type: str) -> pd.DataFrame:
                 confidence = output.get("confidence")
             else:
                 inputs["season"] = str(inputs["season"]).strip().ljust(11)
-                output = yield_model.predict(inputs)
+                output = predict_yield(inputs)
                 result = output.get("prediction")
                 confidence = None
             results.append({"row": row_number + 1, "prediction": result, "confidence": confidence, "status": "success"})

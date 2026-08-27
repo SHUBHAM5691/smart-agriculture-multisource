@@ -48,10 +48,12 @@ def transcribe_audio(
     audio_bytes: bytes,
     filename: str = "farmer-question.wav",
     language_hint: str | None = None,
+    api_key: str | None = None,
 ) -> dict:
     if not audio_bytes:
         raise VoiceError("No recorded audio was received.")
-    if not settings.groq_api_key:
+    effective_api_key = api_key or settings.groq_api_key
+    if not effective_api_key:
         raise VoiceError("GROQ_API_KEY is not configured for speech recognition.")
     try:
         from groq import Groq
@@ -60,7 +62,7 @@ def transcribe_audio(
         # Supplying the chat base URL here would duplicate that prefix.
         configured_url = urlsplit(settings.groq_base_url)
         groq_origin = f"{configured_url.scheme}://{configured_url.netloc}"
-        client = Groq(api_key=settings.groq_api_key, base_url=groq_origin)
+        client = Groq(api_key=effective_api_key, base_url=groq_origin)
         kwargs = {
             "file": (filename or "farmer-question.wav", audio_bytes),
             "model": settings.asr_model,

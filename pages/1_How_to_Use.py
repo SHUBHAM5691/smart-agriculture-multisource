@@ -56,7 +56,7 @@ st.markdown(
     """
 1. Read the predicted crop, fertilizer class or yield estimate.
 2. Open **Why did the model choose this result?** to view the SHAP explanation.
-3. Ask a typed or voice follow-up question after a prediction is active.
+3. Ask a typed or voice follow-up question. You can also ask a standalone document question before running a prediction.
 4. Use **Start New Interaction** before running a different prediction.
 """
 )
